@@ -2,26 +2,86 @@
 @tailwind components;
 @tailwind utilities;
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
 body {
-  color: var(--foreground);
-  background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: "Georgia", "Times New Roman", serif;
+  font-size: 14px;
+  color: #000;
+  background: #ddddd5;
+  margin: 0;
 }
 
-@layer utilities {
-  .text-balance {
-    text-wrap: balance;
-  }
+a {
+  color: #0000cc;
+}
+a:visited {
+  color: #551a8b;
+}
+a:hover {
+  color: #cc0000;
+}
+
+hr {
+  border: none;
+  border-top: 1px solid #999;
+  margin: 8px 0;
+}
+
+input[type="text"],
+select {
+  font-family: "Verdana", "Geneva", sans-serif;
+  font-size: 12px;
+  border: 2px inset #bbb;
+  padding: 3px 5px;
+  background: #fff;
+  color: #000;
+}
+
+input[type="text"]:focus {
+  outline: 1px dotted #336699;
+}
+
+button {
+  font-family: "Verdana", "Geneva", sans-serif;
+  font-size: 12px;
+}
+
+input[type="range"] {
+  accent-color: #336699;
+}
+
+pre, code {
+  font-family: "Courier New", Courier, monospace;
+}
+
+/* Retro raised panel */
+.retro-raised {
+  border: 2px outset #ccc;
+  background: #ececdf;
+}
+
+/* Retro sunken panel */
+.retro-sunken {
+  border: 2px inset #ccc;
+  background: #fff;
+}
+
+/* Retro button */
+.retro-btn {
+  border: 2px outset #ccc;
+  background: #e0e0d4;
+  padding: 3px 10px;
+  cursor: pointer;
+  font-family: "Verdana", "Geneva", sans-serif;
+  font-size: 12px;
+  color: #000;
+}
+.retro-btn:hover {
+  background: #d0d0c4;
+}
+.retro-btn:active {
+  border-style: inset;
+}
+.retro-btn:disabled {
+  color: #999;
+  cursor: default;
 }
