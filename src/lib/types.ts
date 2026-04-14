@@ -5,7 +5,12 @@ export type CategoryId =
   | "dynamic-programming"
   | "greedy"
   | "tree"
-  | "string";
+  | "string"
+  | "compression"
+  | "backtracking"
+  | "math"
+  | "signal-processing"
+  | "numerical";
 
 export interface Category {
   id: CategoryId;

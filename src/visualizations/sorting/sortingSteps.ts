@@ -391,3 +391,98 @@ export function heapSortSteps(input: number[]): VisualizationStep[] {
 
   return steps;
 }
+
+export function countingSortSteps(input: number[]): VisualizationStep[] {
+  const arr = [...input];
+  const steps: VisualizationStep[] = [];
+  const n = arr.length;
+  const max = Math.max(...arr);
+  const count = new Array(max + 1).fill(0);
+
+  steps.push({ array: [...arr], highlights: {}, description: "Starting Counting Sort. Count occurrences of each value." });
+
+  for (let i = 0; i < n; i++) {
+    count[arr[i]]++;
+    steps.push({ array: [...arr], highlights: { [i]: "comparing" }, description: `Counting: element ${arr[i]} at index ${i}. count[${arr[i]}] = ${count[arr[i]]}`, codeLine: 3 });
+  }
+
+  let idx = 0;
+  for (let val = 0; val <= max; val++) {
+    for (let c = 0; c < count[val]; c++) {
+      arr[idx] = val;
+      const h: Record<number, string> = {};
+      for (let k = 0; k < idx; k++) h[k] = "sorted";
+      h[idx] = "active";
+      steps.push({ array: [...arr], highlights: h, description: `Placing value ${val} at position ${idx}`, codeLine: 8 });
+      idx++;
+    }
+  }
+
+  const finalHighlights: Record<number, string> = {};
+  for (let k = 0; k < n; k++) finalHighlights[k] = "sorted";
+  steps.push({ array: [...arr], highlights: finalHighlights, description: "Counting Sort complete! Array is now sorted." });
+  return steps;
+}
+
+export function radixSortSteps(input: number[]): VisualizationStep[] {
+  const arr = [...input];
+  const steps: VisualizationStep[] = [];
+  const n = arr.length;
+  const maxVal = Math.max(...arr);
+  const maxDigits = String(maxVal).length;
+
+  steps.push({ array: [...arr], highlights: {}, description: `Starting Radix Sort. Max value: ${maxVal}, ${maxDigits} digit(s).` });
+
+  for (let digit = 0; digit < maxDigits; digit++) {
+    const buckets: number[][] = Array.from({ length: 10 }, () => []);
+    for (let i = 0; i < n; i++) {
+      const d = Math.floor(arr[i] / Math.pow(10, digit)) % 10;
+      buckets[d].push(arr[i]);
+      steps.push({ array: [...arr], highlights: { [i]: "active" }, labels: { [i]: `d=${d}` }, description: `Digit ${digit}: ${arr[i]} → bucket ${d}`, codeLine: 4 });
+    }
+
+    let idx = 0;
+    for (let b = 0; b < 10; b++) for (const val of buckets[b]) { arr[idx] = val; idx++; }
+
+    const passH: Record<number, string> = {};
+    for (let k = 0; k < n; k++) passH[k] = "merged";
+    steps.push({ array: [...arr], highlights: passH, description: `After ${digit === 0 ? "ones" : digit === 1 ? "tens" : "hundreds"} pass: [${arr.join(", ")}]`, codeLine: 7 });
+  }
+
+  const finalHighlights: Record<number, string> = {};
+  for (let k = 0; k < n; k++) finalHighlights[k] = "sorted";
+  steps.push({ array: [...arr], highlights: finalHighlights, description: "Radix Sort complete! Array is now sorted." });
+  return steps;
+}
+
+export function shellSortSteps(input: number[]): VisualizationStep[] {
+  const arr = [...input];
+  const steps: VisualizationStep[] = [];
+  const n = arr.length;
+
+  steps.push({ array: [...arr], highlights: {}, description: "Starting Shell Sort with decreasing gap sequence." });
+
+  let gap = Math.floor(n / 2);
+  while (gap > 0) {
+    steps.push({ array: [...arr], highlights: {}, description: `Gap = ${gap}. Performing gapped insertion sort.`, codeLine: 3 });
+
+    for (let i = gap; i < n; i++) {
+      const temp = arr[i];
+      let j = i;
+      steps.push({ array: [...arr], highlights: { [i]: "active", [i - gap]: "comparing" }, description: `Comparing arr[${i}]=${arr[i]} and arr[${i - gap}]=${arr[i - gap]}`, codeLine: 5 });
+
+      while (j >= gap && arr[j - gap] > temp) {
+        arr[j] = arr[j - gap];
+        steps.push({ array: [...arr], highlights: { [j]: "swapping", [j - gap]: "swapping" }, description: `Shifting ${arr[j - gap]} from ${j - gap} to ${j}`, codeLine: 7 });
+        j -= gap;
+      }
+      arr[j] = temp;
+    }
+    gap = Math.floor(gap / 2);
+  }
+
+  const finalHighlights: Record<number, string> = {};
+  for (let k = 0; k < n; k++) finalHighlights[k] = "sorted";
+  steps.push({ array: [...arr], highlights: finalHighlights, description: "Shell Sort complete! Array is now sorted." });
+  return steps;
+}

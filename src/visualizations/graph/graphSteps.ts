@@ -239,3 +239,165 @@ export function dijkstraSteps(): VisualizationStep[] {
 
   return steps;
 }
+
+export function bellmanFordSteps(): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const dist: Record<string, number> = {};
+  const nodeColors: Record<string, string> = {};
+  const edgeColors: Record<string, string> = {};
+  for (const node of defaultNodes) dist[node.id] = node.id === "A" ? 0 : Infinity;
+
+  const getDist = () => {
+    const d: Record<string, string> = {};
+    for (const [k, v] of Object.entries(dist)) d[k] = v === Infinity ? "∞" : String(v);
+    return d;
+  };
+
+  const allEdges = defaultEdges.flatMap(e => [
+    { from: e.from, to: e.to, weight: e.weight! },
+    { from: e.to, to: e.from, weight: e.weight! },
+  ]);
+
+  steps.push({ graph: makeGraphState({ A: "start" }, {}, getDist()), description: "Bellman-Ford: dist[A]=0, others=∞. Relax all edges V-1 times." });
+
+  const V = defaultNodes.length;
+  for (let i = 0; i < V - 1; i++) {
+    let updated = false;
+    for (const edge of allEdges) {
+      if (dist[edge.from] !== Infinity && dist[edge.from] + edge.weight < dist[edge.to]) {
+        dist[edge.to] = dist[edge.from] + edge.weight;
+        updated = true;
+        edgeColors[`${edge.from}-${edge.to}`] = "active";
+        nodeColors[edge.to] = "queued";
+        steps.push({ graph: makeGraphState({ ...nodeColors }, { ...edgeColors }, getDist()), description: `Pass ${i + 1}: Relax ${edge.from}→${edge.to}: ${dist[edge.to]}`, codeLine: 5 });
+        edgeColors[`${edge.from}-${edge.to}`] = "visited";
+        nodeColors[edge.to] = "visited";
+      }
+    }
+    if (!updated) break;
+  }
+
+  steps.push({ graph: makeGraphState(nodeColors, edgeColors, getDist()), description: "Bellman-Ford complete!" });
+  return steps;
+}
+
+export function floydWarshallSteps(): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const ids = defaultNodes.map(n => n.id);
+  const V = ids.length;
+  const dist: number[][] = Array.from({ length: V }, () => new Array(V).fill(Infinity));
+  for (let i = 0; i < V; i++) dist[i][i] = 0;
+  for (const edge of defaultEdges) {
+    const i = ids.indexOf(edge.from), j = ids.indexOf(edge.to);
+    dist[i][j] = edge.weight!;
+    dist[j][i] = edge.weight!;
+  }
+
+  const makeTable = () => {
+    const header: (string | number)[] = ["→", ...ids];
+    const rows: (string | number)[][] = [header];
+    for (let i = 0; i < V; i++) rows.push([ids[i], ...dist[i].map(d => d === Infinity ? "∞" : d)]);
+    return rows;
+  };
+
+  steps.push({ table: makeTable(), graph: makeGraphState({}, {}), description: "Floyd-Warshall: Initial distance matrix." });
+
+  for (let k = 0; k < V; k++) {
+    for (let i = 0; i < V; i++) {
+      for (let j = 0; j < V; j++) {
+        if (dist[i][k] + dist[k][j] < dist[i][j]) {
+          dist[i][j] = dist[i][k] + dist[k][j];
+          const h: Record<number, string> = {};
+          h[(i + 1) * 100 + (j + 1)] = "active";
+          steps.push({ table: makeTable(), highlights: h, graph: makeGraphState({ [ids[k]]: "current" }, {}), description: `k=${ids[k]}: dist[${ids[i]}][${ids[j]}] updated to ${dist[i][j]}`, codeLine: 7 });
+        }
+      }
+    }
+  }
+
+  steps.push({ table: makeTable(), description: "Floyd-Warshall complete! All-pairs shortest distances computed." });
+  return steps;
+}
+
+export function kruskalSteps(): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const nodeColors: Record<string, string> = {};
+  const edgeColors: Record<string, string> = {};
+  const parent: Record<string, string> = {};
+  for (const node of defaultNodes) parent[node.id] = node.id;
+
+  function find(x: string): string {
+    if (parent[x] !== x) parent[x] = find(parent[x]);
+    return parent[x];
+  }
+
+  const sortedEdges = [...defaultEdges].sort((a, b) => (a.weight || 0) - (b.weight || 0));
+  steps.push({ graph: makeGraphState({}, {}), description: `Kruskal's: Edges sorted: ${sortedEdges.map(e => `${e.from}-${e.to}(${e.weight})`).join(", ")}` });
+
+  let mstWeight = 0, mstEdges = 0;
+  for (const edge of sortedEdges) {
+    const rootA = find(edge.from), rootB = find(edge.to);
+    edgeColors[`${edge.from}-${edge.to}`] = "active";
+    steps.push({ graph: makeGraphState({ ...nodeColors, [edge.from]: "queued", [edge.to]: "queued" }, { ...edgeColors }), description: `Edge ${edge.from}-${edge.to} (w=${edge.weight})`, codeLine: 4 });
+
+    if (rootA !== rootB) {
+      parent[rootA] = rootB;
+      mstWeight += edge.weight || 0;
+      mstEdges++;
+      edgeColors[`${edge.from}-${edge.to}`] = "visited";
+      nodeColors[edge.from] = "visited";
+      nodeColors[edge.to] = "visited";
+      steps.push({ graph: makeGraphState({ ...nodeColors }, { ...edgeColors }), description: `Added! MST weight: ${mstWeight}`, codeLine: 6 });
+    } else {
+      edgeColors[`${edge.from}-${edge.to}`] = "default";
+      steps.push({ graph: makeGraphState({ ...nodeColors }, { ...edgeColors }), description: `Rejected: would create cycle.`, codeLine: 8 });
+    }
+    if (mstEdges === defaultNodes.length - 1) break;
+  }
+
+  steps.push({ graph: makeGraphState(nodeColors, edgeColors), description: `Kruskal's complete! MST weight: ${mstWeight}` });
+  return steps;
+}
+
+export function topologicalSortSteps(): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const dagAdj: Record<string, string[]> = { A: ["B", "C"], B: ["D"], C: ["D", "E"], D: ["F"], E: ["F"], F: [] };
+  const inDegree: Record<string, number> = { A: 0, B: 1, C: 1, D: 2, E: 1, F: 2 };
+  const nodeColors: Record<string, string> = {};
+  const edgeColors: Record<string, string> = {};
+  const result: string[] = [];
+  const directedEdges = defaultEdges.map(e => ({ ...e, directed: true }));
+
+  steps.push({
+    graph: { nodes: defaultNodes.map(n => ({ ...n, color: "unvisited", distance: `in:${inDegree[n.id]}` })), edges: directedEdges },
+    description: "Topological Sort (Kahn's): Start with in-degree 0 nodes.",
+  });
+
+  const queue: string[] = Object.keys(inDegree).filter(id => inDegree[id] === 0);
+
+  while (queue.length > 0) {
+    const u = queue.shift()!;
+    result.push(u);
+    nodeColors[u] = "visited";
+    steps.push({
+      graph: { nodes: defaultNodes.map(n => ({ ...n, color: nodeColors[n.id] || (queue.includes(n.id) ? "queued" : "unvisited"), distance: `in:${inDegree[n.id]}` })), edges: directedEdges.map(e => ({ ...e, color: edgeColors[`${e.from}-${e.to}`] || "default" })) },
+      description: `Process ${u}. Order: [${result.join(", ")}]`, codeLine: 6,
+    });
+
+    for (const v of dagAdj[u]) {
+      inDegree[v]--;
+      edgeColors[`${u}-${v}`] = "visited";
+      if (inDegree[v] === 0) queue.push(v);
+      steps.push({
+        graph: { nodes: defaultNodes.map(n => ({ ...n, color: nodeColors[n.id] || (queue.includes(n.id) ? "queued" : "unvisited"), distance: `in:${inDegree[n.id]}` })), edges: directedEdges.map(e => ({ ...e, color: edgeColors[`${e.from}-${e.to}`] || "default" })) },
+        description: `${u}→${v}: in-degree of ${v} = ${inDegree[v]}${inDegree[v] === 0 ? " → queued" : ""}`, codeLine: 8,
+      });
+    }
+  }
+
+  steps.push({
+    graph: { nodes: defaultNodes.map(n => ({ ...n, color: "visited" })), edges: directedEdges.map(e => ({ ...e, color: "visited" })) },
+    description: `Topological Sort complete! Order: [${result.join(", ")}]`,
+  });
+  return steps;
+}

@@ -43,6 +43,36 @@ export const categories: Category[] = [
     description: "Algorithms for string processing and matching",
     icon: "Type",
   },
+  {
+    id: "compression",
+    name: "Compression",
+    description: "Algorithms for data compression and encoding",
+    icon: "Archive",
+  },
+  {
+    id: "backtracking",
+    name: "Backtracking",
+    description: "Algorithms that explore all possibilities by trial and error",
+    icon: "Undo2",
+  },
+  {
+    id: "math",
+    name: "Math",
+    description: "Classic mathematical algorithms and number theory",
+    icon: "Calculator",
+  },
+  {
+    id: "signal-processing",
+    name: "Signal Processing",
+    description: "Algorithms for analyzing and transforming signals",
+    icon: "Activity",
+  },
+  {
+    id: "numerical",
+    name: "Numerical Methods",
+    description: "Algorithms for solving numerical and scientific problems",
+    icon: "LineChart",
+  },
 ];
 
 export function getCategoryById(id: string): Category | undefined {

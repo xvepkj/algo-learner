@@ -126,3 +126,111 @@ export function knapsackSteps(): VisualizationStep[] {
 
   return steps;
 }
+
+export function lcsSteps(): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const X = "ABCBDAB", Y = "BDCAB";
+  const m = X.length, n = Y.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+
+  const makeTable = () => {
+    const header: (string | number)[] = ["LCS", "", ...Y.split("")];
+    const rows: (string | number)[][] = [header];
+    rows.push(["", ...dp[0]]);
+    for (let i = 1; i <= m; i++) rows.push([X[i - 1], ...dp[i]]);
+    return rows;
+  };
+
+  steps.push({ table: makeTable(), highlights: {}, description: `LCS of "${X}" and "${Y}".` });
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const h: Record<number, string> = {};
+      h[(i + 1) * 100 + (j + 1)] = "active";
+      if (X[i - 1] === Y[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1] + 1;
+        h[i * 100 + j] = "computed";
+        steps.push({ table: makeTable(), highlights: h, description: `'${X[i - 1]}'='${Y[j - 1]}': dp[${i}][${j}]=${dp[i][j]}`, codeLine: 5 });
+      } else {
+        dp[i][j] = Math.max(dp[i - 1][j], dp[i][j - 1]);
+        steps.push({ table: makeTable(), highlights: h, description: `'${X[i - 1]}'≠'${Y[j - 1]}': dp[${i}][${j}]=max(${dp[i - 1][j]},${dp[i][j - 1]})=${dp[i][j]}`, codeLine: 7 });
+      }
+    }
+  }
+
+  const finalH: Record<number, string> = {};
+  finalH[(m + 1) * 100 + (n + 1)] = "result";
+  steps.push({ table: makeTable(), highlights: finalH, description: `LCS complete! Length = ${dp[m][n]}` });
+  return steps;
+}
+
+export function editDistanceSteps(): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const A = "kitten", B = "sitting";
+  const m = A.length, n = B.length;
+  const dp: number[][] = Array.from({ length: m + 1 }, (_, i) => Array.from({ length: n + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+
+  const makeTable = () => {
+    const header: (string | number)[] = ["Edit", "", ...B.split("")];
+    const rows: (string | number)[][] = [header];
+    rows.push(["", ...dp[0]]);
+    for (let i = 1; i <= m; i++) rows.push([A[i - 1], ...dp[i]]);
+    return rows;
+  };
+
+  steps.push({ table: makeTable(), highlights: {}, description: `Edit Distance: "${A}" → "${B}".` });
+
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      const h: Record<number, string> = {};
+      h[(i + 1) * 100 + (j + 1)] = "active";
+      if (A[i - 1] === B[j - 1]) {
+        dp[i][j] = dp[i - 1][j - 1];
+        steps.push({ table: makeTable(), highlights: h, description: `'${A[i - 1]}'='${B[j - 1]}': no edit. dp[${i}][${j}]=${dp[i][j]}`, codeLine: 5 });
+      } else {
+        const del = dp[i - 1][j] + 1, ins = dp[i][j - 1] + 1, sub = dp[i - 1][j - 1] + 1;
+        dp[i][j] = Math.min(del, ins, sub);
+        const op = dp[i][j] === sub ? "sub" : dp[i][j] === del ? "del" : "ins";
+        steps.push({ table: makeTable(), highlights: h, description: `'${A[i - 1]}'≠'${B[j - 1]}': min(del=${del},ins=${ins},sub=${sub})=${dp[i][j]} (${op})`, codeLine: 8 });
+      }
+    }
+  }
+
+  const finalH: Record<number, string> = {};
+  finalH[(m + 1) * 100 + (n + 1)] = "result";
+  steps.push({ table: makeTable(), highlights: finalH, description: `Edit Distance = ${dp[m][n]}` });
+  return steps;
+}
+
+export function coinChangeSteps(): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const coins = [1, 3, 4];
+  const amount = 6;
+  const dp = new Array(amount + 1).fill(Infinity);
+  dp[0] = 0;
+
+  const makeTable = () => {
+    const header: (string | number)[] = ["Amount", ...Array.from({ length: amount + 1 }, (_, i) => i)];
+    const values: (string | number)[] = ["Min coins", ...dp.map((v: number) => v === Infinity ? "∞" : v)];
+    return [header, values];
+  };
+
+  steps.push({ table: makeTable(), highlights: {}, description: `Coin Change: coins=[${coins.join(",")}], amount=${amount}.` });
+
+  for (let i = 1; i <= amount; i++) {
+    for (const coin of coins) {
+      if (coin <= i && dp[i - coin] + 1 < dp[i]) {
+        dp[i] = dp[i - coin] + 1;
+        const h: Record<number, string> = {};
+        h[100 + i + 1] = "active";
+        h[100 + (i - coin) + 1] = "computed";
+        steps.push({ table: makeTable(), highlights: h, description: `Amount ${i}: coin ${coin}, dp[${i}]=${dp[i]}`, codeLine: 4 });
+      }
+    }
+  }
+
+  const finalH: Record<number, string> = {};
+  finalH[100 + amount + 1] = "result";
+  steps.push({ table: makeTable(), highlights: finalH, description: `Coin Change complete! Min coins for ${amount} = ${dp[amount]}` });
+  return steps;
+}

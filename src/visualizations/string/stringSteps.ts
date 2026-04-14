@@ -145,3 +145,93 @@ export function kmpSteps(): VisualizationStep[] {
 
   return steps;
 }
+
+export function rabinKarpSteps(): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const text = "ABABDABACDABABCABAB";
+  const pattern = "ABABC";
+  const n = text.length;
+  const m = pattern.length;
+  const d = 256, q = 101;
+
+  steps.push(encodeState(text, pattern, 0, {}, {}, undefined, `Rabin-Karp: Search for "${pattern}" in "${text}" using rolling hash.`));
+
+  let pHash = 0, tHash = 0, h = 1;
+  for (let i = 0; i < m - 1; i++) h = (h * d) % q;
+  for (let i = 0; i < m; i++) {
+    pHash = (d * pHash + pattern.charCodeAt(i)) % q;
+    tHash = (d * tHash + text.charCodeAt(i)) % q;
+  }
+
+  const hashTable: (string | number)[][] = [["", "Pat Hash", "Win Hash", "Match?"]];
+
+  for (let s = 0; s <= n - m; s++) {
+    const match = pHash === tHash;
+    const textH: Record<number, string> = {};
+    const patH: Record<number, string> = {};
+    for (let k = 0; k < m; k++) textH[s + k] = match ? "comparing" : "default";
+
+    hashTable.push([`pos ${s}`, pHash, tHash, match ? "YES" : "no"]);
+
+    if (match) {
+      let verified = true;
+      for (let i = 0; i < m; i++) { if (text[s + i] !== pattern[i]) { verified = false; break; } textH[s + i] = "match"; patH[i] = "match"; }
+      if (verified) {
+        for (let k = 0; k < m; k++) { textH[s + k] = "matched"; patH[k] = "matched"; }
+        steps.push(encodeState(text, pattern, s, textH, patH, hashTable, `Hash match at ${s}! Pattern found!`));
+      } else {
+        steps.push(encodeState(text, pattern, s, textH, patH, hashTable, `Spurious hit at ${s}.`));
+      }
+    } else {
+      steps.push(encodeState(text, pattern, s, textH, patH, hashTable, `Pos ${s}: hash ${tHash} ≠ ${pHash}. Slide.`));
+    }
+
+    if (s < n - m) {
+      tHash = (d * (tHash - text.charCodeAt(s) * h) + text.charCodeAt(s + m)) % q;
+      if (tHash < 0) tHash += q;
+    }
+  }
+
+  steps.push(encodeState(text, pattern, 0, {}, {}, hashTable, "Rabin-Karp complete!"));
+  return steps;
+}
+
+export function boyerMooreSteps(): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const text = "TRUSTHARDTOOTHBRUSH";
+  const pattern = "TOOTH";
+  const n = text.length, m = pattern.length;
+
+  const badChar: Record<string, number> = {};
+  for (let i = 0; i < m; i++) badChar[pattern[i]] = i;
+
+  steps.push(encodeState(text, pattern, 0, {}, {}, undefined, `Boyer-Moore: Search for "${pattern}" in "${text}". Right-to-left.`));
+
+  let s = 0;
+  while (s <= n - m) {
+    let j = m - 1;
+    const textH: Record<number, string> = {};
+    const patH: Record<number, string> = {};
+
+    while (j >= 0 && pattern[j] === text[s + j]) {
+      textH[s + j] = "match"; patH[j] = "match";
+      steps.push(encodeState(text, pattern, s, { ...textH }, { ...patH }, undefined, `text[${s + j}]='${text[s + j]}' = pattern[${j}]. Match!`));
+      j--;
+    }
+
+    if (j < 0) {
+      for (let k = 0; k < m; k++) { textH[s + k] = "matched"; patH[k] = "matched"; }
+      steps.push(encodeState(text, pattern, s, textH, patH, undefined, `Pattern found at index ${s}!`));
+      s += (s + m < n) ? m - (badChar[text[s + m]] ?? -1) : 1;
+    } else {
+      textH[s + j] = "mismatch"; patH[j] = "mismatch";
+      const bc = badChar[text[s + j]] ?? -1;
+      const shift = Math.max(1, j - bc);
+      steps.push(encodeState(text, pattern, s, textH, patH, undefined, `Mismatch at ${s + j}. Bad char shift: ${shift}`));
+      s += shift;
+    }
+  }
+
+  steps.push(encodeState(text, pattern, 0, {}, {}, undefined, "Boyer-Moore complete!"));
+  return steps;
+}

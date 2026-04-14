@@ -114,3 +114,72 @@ export function binarySearchSteps(arr: number[], target: number): VisualizationS
 
   return steps;
 }
+
+export function jumpSearchSteps(arr: number[], target: number): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  const n = arr.length;
+  const jumpSize = Math.floor(Math.sqrt(n));
+
+  steps.push({ array: [...arr], highlights: {}, description: `Jump Search: Looking for ${target}. Jump size = √${n} = ${jumpSize}` });
+
+  let prev = 0;
+  let curr = jumpSize;
+
+  while (curr < n && arr[Math.min(curr, n) - 1] < target) {
+    const h: Record<number, string> = {};
+    h[Math.min(curr, n) - 1] = "comparing";
+    for (let k = prev; k < Math.min(curr, n); k++) h[k] = h[k] || "eliminated";
+    steps.push({ array: [...arr], highlights: h, description: `Jump: arr[${Math.min(curr, n) - 1}] = ${arr[Math.min(curr, n) - 1]} < ${target}. Jump forward.`, codeLine: 4 });
+    prev = curr;
+    curr += jumpSize;
+  }
+
+  steps.push({ array: [...arr], highlights: { [prev]: "active" }, description: `Block found between index ${prev} and ${Math.min(curr, n) - 1}. Linear scan.`, codeLine: 7 });
+
+  let found = false;
+  while (prev < Math.min(curr, n)) {
+    steps.push({ array: [...arr], highlights: { [prev]: "comparing" }, description: `Scan: arr[${prev}] = ${arr[prev]} ${arr[prev] === target ? "==" : "!="} ${target}`, codeLine: 9 });
+    if (arr[prev] === target) {
+      steps.push({ array: [...arr], highlights: { [prev]: "found" }, description: `Found ${target} at index ${prev}!` });
+      found = true;
+      break;
+    }
+    if (arr[prev] > target) break;
+    prev++;
+  }
+
+  if (!found) {
+    steps.push({ array: [...arr], highlights: {}, description: `${target} not found.` });
+  }
+  return steps;
+}
+
+export function interpolationSearchSteps(arr: number[], target: number): VisualizationStep[] {
+  const steps: VisualizationStep[] = [];
+  let low = 0;
+  let high = arr.length - 1;
+
+  steps.push({ array: [...arr], highlights: { [low]: "active", [high]: "active" }, description: `Interpolation Search: Looking for ${target}` });
+
+  while (low <= high && target >= arr[low] && target <= arr[high]) {
+    if (low === high) {
+      if (arr[low] === target) steps.push({ array: [...arr], highlights: { [low]: "found" }, description: `Found ${target} at index ${low}!` });
+      break;
+    }
+
+    const pos = low + Math.floor(((target - arr[low]) * (high - low)) / (arr[high] - arr[low]));
+    steps.push({ array: [...arr], highlights: { [low]: "active", [high]: "active", [pos]: "comparing" }, description: `Interpolated position: ${pos}. arr[${pos}] = ${arr[pos]}`, codeLine: 5 });
+
+    if (arr[pos] === target) {
+      steps.push({ array: [...arr], highlights: { [pos]: "found" }, description: `Found ${target} at index ${pos}!` });
+      break;
+    } else if (arr[pos] < target) {
+      steps.push({ array: [...arr], highlights: { [pos]: "eliminated" }, description: `${arr[pos]} < ${target}. Search right.`, codeLine: 8 });
+      low = pos + 1;
+    } else {
+      steps.push({ array: [...arr], highlights: { [pos]: "eliminated" }, description: `${arr[pos]} > ${target}. Search left.`, codeLine: 10 });
+      high = pos - 1;
+    }
+  }
+  return steps;
+}
